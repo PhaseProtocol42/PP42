@@ -1,0 +1,2 @@
+# Keep the source and ABI file hashes stable across Git checkouts.
+* text=auto eol=lf
