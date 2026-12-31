@@ -1,0 +1,21 @@
+# Public snapshot only. Keep new files untracked until explicitly listed.
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/verify.mjs
+!/package.json
+!/pnpm-lock.yaml
+!/docs/
+!/docs/API.md
+!/docs/PROFILES.md
+!/docs/PROTOCOL.md
+!/docs/abi.json
+!/docs/openapi.json
+!/docs/verify-contract.json
+!/contracts/
+!/contracts/Launchpad.sol
+!/deployments/
+!/deployments/196.json
+!/examples/
+!/examples/read-market.mjs
