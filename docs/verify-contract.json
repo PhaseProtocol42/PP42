@@ -1,0 +1,266 @@
+{
+  "protocol": "PP42",
+  "release": "v0.0.1",
+  "chainId": 196,
+  "factory": "0x03bac9E91020F0fF1831C7d59665D082d0689BA5",
+  "solc": "0.8.30+commit.73712a01.Emscripten.clang",
+  "language": "Solidity",
+  "sourceName": "Launchpad.sol",
+  "sourceUrl": "/contracts/Launchpad.sol",
+  "sourceSha256": "043ccf09eaca47e2f25b3732e1b0f219461fa1660cb99601b7962ffd0d6bdf36",
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 1
+    },
+    "metadata": {
+      "bytecodeHash": "none"
+    },
+    "viaIR": true,
+    "evmVersion": "cancun",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.deployedBytecode.object",
+          "evm.deployedBytecode.immutableReferences"
+        ]
+      }
+    }
+  },
+  "settingsSha256": "e2df8d12f8f8e01ea67950bd3b7298c910108a62d7c1bd82b4cf3cc1a7d34b3a",
+  "abiUrl": "/docs/abi.json",
+  "abiSha256": "0fe86a327cca66bfbf6a566cb30c2bc84d47ce4064fb376909ad257d61bc4a97",
+  "contracts": {
+    "CoinPool": {
+      "abiKey": "CoinPool",
+      "bytecodeKeccak256": "0x094b53d143b373ac15d1d2b500bb9fa0a9a73420db1284e25c605431e784722d",
+      "runtimeKeccak256": "0xf3506992f7590d6aeb135b57ebdcff067016a553494a00623f0e0ba3f5aaae34",
+      "immutableReferences": {
+        "368": [
+          {
+            "length": 32,
+            "start": 1131
+          },
+          {
+            "length": 32,
+            "start": 1328
+          },
+          {
+            "length": 32,
+            "start": 1511
+          },
+          {
+            "length": 32,
+            "start": 2677
+          },
+          {
+            "length": 32,
+            "start": 3045
+          },
+          {
+            "length": 32,
+            "start": 4303
+          },
+          {
+            "length": 32,
+            "start": 4959
+          }
+        ],
+        "391": [
+          {
+            "length": 32,
+            "start": 3382
+          },
+          {
+            "length": 32,
+            "start": 3641
+          }
+        ],
+        "393": [
+          {
+            "length": 32,
+            "start": 1830
+          },
+          {
+            "length": 32,
+            "start": 3683
+          },
+          {
+            "length": 32,
+            "start": 5980
+          },
+          {
+            "length": 32,
+            "start": 7062
+          }
+        ],
+        "395": [
+          {
+            "length": 32,
+            "start": 1584
+          },
+          {
+            "length": 32,
+            "start": 2150
+          },
+          {
+            "length": 32,
+            "start": 4433
+          },
+          {
+            "length": 32,
+            "start": 6747
+          },
+          {
+            "length": 32,
+            "start": 6952
+          }
+        ],
+        "401": [
+          {
+            "length": 32,
+            "start": 674
+          },
+          {
+            "length": 32,
+            "start": 3849
+          },
+          {
+            "length": 32,
+            "start": 5087
+          }
+        ]
+      },
+      "runtimeKind": "template"
+    },
+    "FixedTerms": {
+      "abiKey": "FixedTerms",
+      "bytecodeKeccak256": "0x87adcbd08f90203a9d418a38e06b768617772bcdad1dd1dd3d00174b0ab63797",
+      "runtimeKeccak256": "0x80421a19ab6e5bdbac72e75e52a1b7f6fa61ea4a5bf874628d5b1d450bf05850",
+      "immutableReferences": {
+        "4146": [
+          {
+            "length": 32,
+            "start": 87
+          },
+          {
+            "length": 32,
+            "start": 262
+          }
+        ]
+      },
+      "runtimeKind": "template"
+    },
+    "Governance": {
+      "abiKey": "Governance",
+      "bytecodeKeccak256": "0x9624d0d3df2824aa4f15b7ee75deb61de86834b7b47d0309c5690849e1d9e4c8",
+      "runtimeKeccak256": "0x73eac05042d5377e20930a3f1b7b064c5b5eb255549b7436c20389ecb88bac26",
+      "immutableReferences": {},
+      "runtimeKind": "exact"
+    },
+    "Launchpad": {
+      "abiKey": "Launchpad",
+      "bytecodeKeccak256": "0x4d313161cff8337ed87781e7b07e7543221ce7bb65d834c0090a3b4302b9bdfd",
+      "runtimeKeccak256": "0x45f6eff2a0696f4aef6e3dfaa1f50b05f1e9b94b3d8e676bb0f8524f47b8bcb1",
+      "immutableReferences": {},
+      "runtimeKind": "exact"
+    },
+    "PersonalVault": {
+      "abiKey": "PersonalVault",
+      "bytecodeKeccak256": "0x14312b996f91dfd9c68cbe254010404376ff6633302be5c4efc9b5fc16600441",
+      "runtimeKeccak256": "0x998bfd2e006330d8e8ca68f538e901e8025a9d21fa24cfaa235691003ce3dc62",
+      "immutableReferences": {
+        "2003": [
+          {
+            "length": 32,
+            "start": 2817
+          },
+          {
+            "length": 32,
+            "start": 3204
+          },
+          {
+            "length": 32,
+            "start": 9125
+          }
+        ],
+        "2005": [
+          {
+            "length": 32,
+            "start": 2664
+          },
+          {
+            "length": 32,
+            "start": 9317
+          },
+          {
+            "length": 32,
+            "start": 10826
+          }
+        ],
+        "2008": [
+          {
+            "length": 32,
+            "start": 288
+          },
+          {
+            "length": 32,
+            "start": 2414
+          },
+          {
+            "length": 32,
+            "start": 5986
+          },
+          {
+            "length": 32,
+            "start": 6324
+          },
+          {
+            "length": 32,
+            "start": 6620
+          },
+          {
+            "length": 32,
+            "start": 6854
+          },
+          {
+            "length": 32,
+            "start": 10599
+          },
+          {
+            "length": 32,
+            "start": 12179
+          }
+        ]
+      },
+      "runtimeKind": "template"
+    },
+    "PoolBuilder": {
+      "abiKey": "PoolBuilder",
+      "bytecodeKeccak256": "0xe2bf7b4f7b9a7d127c1d685553422218be184369cf2d2d80a0b612c5f251cb3a",
+      "runtimeKeccak256": "0x4f134661a51603effb839ea79321fb7fa055d7bf4f805ff0f64da743a5d88bfa",
+      "immutableReferences": {
+        "4071": [
+          {
+            "length": 32,
+            "start": 71
+          },
+          {
+            "length": 32,
+            "start": 278
+          }
+        ]
+      },
+      "runtimeKind": "template"
+    },
+    "PublicTable": {
+      "abiKey": "PublicTable",
+      "bytecodeKeccak256": "0x55115c73ebb18c9ce71416e1fdeb71ee713bc4da53d9e0f7ade15eb6214a0124",
+      "runtimeKeccak256": "0xac46ed82428fddfab9e194e5cba0657f6d22e0cdf4ed2242cbbf5273c866e97b",
+      "immutableReferences": {},
+      "runtimeKind": "constructor-data"
+    }
+  }
+}

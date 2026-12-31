@@ -1,0 +1,14 @@
+{
+  "protocol": "PP42",
+  "release": "v0.0.1",
+  "chainId": 196,
+  "status": "deployed",
+  "factory": "0x03bac9E91020F0fF1831C7d59665D082d0689BA5",
+  "governance": "0xFEE60D81b5cB1Cd8B7b28b36e3352A67b18b0548",
+  "poolBuilder": "0x8827Ecb5eBBd593731Ceb4B9BCE1cE5bC8b4BBA0",
+  "issuanceAdmin": "0xea12002ebd8705d26e1f08afd8acaa6ffc6f7eadb9818af7833b7657b8a8674b",
+  "runtimeKeccak256": "0x45f6eff2a0696f4aef6e3dfaa1f50b05f1e9b94b3d8e676bb0f8524f47b8bcb1",
+  "deploymentTx": "0x4c181f6781d0da122476f88ef0eda87a603605398cf7373dc35357f2b5de153a",
+  "blockNumber": 79967442,
+  "blockHash": "0x9a236a35662603dea034b179aac5bf070b6376363a9d4b76a7ebadc577872a0d"
+}

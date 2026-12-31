@@ -1,0 +1,1875 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PP42 v0.0.1 · Phase Protocol 42 HTTP API",
+    "version": "0.0.1",
+    "description": "PP42 v0.0.1 provides read-only access to main pool data and a separate off-chain token profile service. Main pool trades use PP42 personal vaults both before and after graduation. Quotes exclude external venues. The PP42 v0.0.1 factory is deployed on X Layer mainnet. The API requires a separately configured server. No hosted URL is provided here. Never send private keys, passwords, transaction signatures or single-use tickets to this API. Each market follows the same opening tax schedule, starting in its issuance block. The tax decreases over the first four blocks and reaches zero in the fifth. The platform vault identified by `platform` in the market details receives the opening tax. At issuance, the issuer can specify a nonzero Merkle root to designate vaults eligible for an exemption in that pool. Sells incur only standard fees. Quotes never select a payout address. For PP42 v0.0.1, verify the signed wallet and SalePaid event on-chain. Only the vault owner can approve the payout address for a sale or session."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Relative to a compatible server. Replace with your configured base URL."
+    }
+  ],
+  "paths": {
+    "/api/v1/status": {
+      "get": {
+        "operationId": "getStatus",
+        "summary": "Get the PP42 network, issuance status and exchange rate source",
+        "description": "Check `network` first. The `local` environment is for testing only. For production, require `xlayer`, chain ID 196 and the verified deployment address.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Get the PP42 network, issuance status and exchange rate source",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or request format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Wait the number of seconds specified in the Retry-After header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Number of seconds to wait before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service not configured, upstream unavailable or deployment verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Read timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/markets": {
+      "get": {
+        "operationId": "getMarkets",
+        "summary": "List markets by descending ID with pagination",
+        "description": "The `end` cursor includes the specified ID. Stop when `next` is 0.",
+        "parameters": [
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Set to 0 or omit to start with the newest market.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295,
+              "default": 0
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "Maximum number of markets to return",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List markets by descending ID with pagination",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Markets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or request format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Wait the number of seconds specified in the Retry-After header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Number of seconds to wait before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service not configured, upstream unavailable or deployment verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Read timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/markets/{id}": {
+      "get": {
+        "operationId": "getMarket",
+        "summary": "Get market details, main pool reserves, fees and the protection period",
+        "description": "Check the issued market count before selecting a market ID. To assess an external transfer, query the `pool` contract at the returned `height`. Call `protectedPool(address)` to check membership in the fixed list. Call `poolRestricted(address)` for both the sender and the recipient to check whether either address blocks nonzero transfers. Call `externalTaxBps(address from, address to)` to get the applicable tax rate. Only a restriction on nonzero transfers during the protection period sets `poolRestricted` to true. A transfer may still incur tax when it returns false.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Market ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Market details, pool reserves and fee rates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Market"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or request format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Wait the number of seconds specified in the Retry-After header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Number of seconds to wait before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service not configured, upstream unavailable or deployment verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Read timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quote": {
+      "get": {
+        "operationId": "getQuote",
+        "summary": "Get a contract quote for a single buy or sell",
+        "description": "Quotes cover the PP42 main pool only. When `requiresOpeningConsent` is true, the quote is for display only. The response sets `op`, `minimum` and `bps` to null. To pay the opening tax on-chain, the buyer must provide a separate primary signature for operation 15. For an ordinary buy, wait until the rate reaches zero. A quote does not validate holdings, tickets or authorizations.",
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "description": "Market ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "description": "Trade direction, either buy or sell",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "buy",
+                "sell"
+              ]
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "description": "Positive decimal string. For buys, specify the amount in OKB. For sells, specify the token quantity.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,17})(\\.[0-9]{1,18})?$",
+              "not": {
+                "pattern": "^0(\\.0+)?$"
+              },
+              "examples": [
+                "0.01"
+              ]
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "description": "Use `direct` for a trade with its own primary signature. The `flex` mode supports buys only. The `fixed` mode quotes a standard preset amount.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "direct",
+                "flex",
+                "fixed"
+              ],
+              "default": "direct"
+            }
+          },
+          {
+            "name": "bps",
+            "in": "query",
+            "description": "Slippage tolerance in basis points. Omit for `fixed` mode.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9999,
+              "default": 50
+            }
+          },
+          {
+            "name": "vault",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Address"
+            },
+            "description": "Registered PP42 personal vault address. If omitted, buy quotes assume no active opening tax exemption. Never substitute the gas payer's address."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a contract quote for a single buy or sell",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or request format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Market or specified vault not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unable to quote the requested amount, preset or minimum output",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Wait the number of seconds specified in the Retry-After header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Number of seconds to wait before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service not configured, upstream unavailable or deployment verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Read timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vaults/{address}": {
+      "get": {
+        "operationId": "getVault",
+        "summary": "Get a registered vault's balance and position in a market",
+        "description": "The response sets `position` to null if `market` is omitted.",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "path",
+            "description": "Registered vault address",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Address"
+            }
+          },
+          {
+            "name": "market",
+            "in": "query",
+            "description": "Optional market ID",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a registered vault's balance and position in a market",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vault"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or request format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Wait the number of seconds specified in the Retry-After header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Number of seconds to wait before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service not configured, upstream unavailable or deployment verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Read timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{pool}": {
+      "get": {
+        "operationId": "getProfile",
+        "summary": "Get the issuer's published token profile",
+        "parameters": [
+          {
+            "name": "pool",
+            "in": "path",
+            "description": "Pool contract address",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Address"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published profile and its separate signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or request format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Wait the number of seconds specified in the Retry-After header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Number of seconds to wait before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service not configured, upstream unavailable or deployment verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "publishProfile",
+        "summary": "Publish an issuer-signed off-chain profile for the first time",
+        "description": "Requires a configured profile service. The request must be at most 192 KiB. Submit only a public profile signature bound to the factory, pool and profile. Never submit a transaction signature, private key or single-use ticket.",
+        "parameters": [
+          {
+            "name": "pool",
+            "in": "path",
+            "description": "Pool contract address",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Address"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An identical profile has already been published.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRecord"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Profile published for the first time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters or request format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Unable to verify the pool or the issuer's signature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A profile has already been published and cannot be overwritten.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds 192 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Uncompressed JSON required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached. Wait the number of seconds specified in the Retry-After header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Number of seconds to wait before retrying",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service not configured, upstream unavailable or deployment verification failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Address": {
+        "type": "string",
+        "pattern": "^0x[0-9a-fA-F]{40}$",
+        "not": {
+          "const": "0x0000000000000000000000000000000000000000"
+        }
+      },
+      "Id": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4294967295
+      },
+      "Amount": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,18})?$"
+      },
+      "Status": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "PP42"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "local",
+              "xlayer"
+            ],
+            "description": "The `local` network uses an isolated test environment. A chain ID of 196 alone cannot establish that a response describes mainnet."
+          },
+          "chainId": {
+            "const": 196
+          },
+          "factory": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "okbUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference price in USD per OKB. Prices supplied or fetched by the operator expire after 300 seconds."
+          },
+          "priceTime": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Unix timestamp in seconds. Null for sample data or when no valid price is available."
+          },
+          "priceSource": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "operator",
+              "coingecko",
+              "unavailable"
+            ]
+          },
+          "readOnly": {
+            "const": true,
+            "description": "On-chain access is read-only. The separate off-chain service can publish signed profiles."
+          },
+          "independentLocalEvm": {
+            "type": "boolean"
+          },
+          "issuanceEnabled": {
+            "type": "boolean"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "protocol",
+          "network",
+          "chainId",
+          "factory",
+          "height",
+          "okbUsd",
+          "priceTime",
+          "priceSource",
+          "readOnly",
+          "independentLocalEvm",
+          "issuanceEnabled",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "MarketSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{1,7}$"
+          },
+          "creatorTaxBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "not": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          },
+          "graduated": {
+            "type": "boolean"
+          },
+          "fdv": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Fully diluted valuation in OKB"
+          },
+          "priceOKB": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Reference price per token in OKB"
+          },
+          "priceUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference price per token in USD"
+          },
+          "fdvUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fully diluted valuation in USD"
+          },
+          "modeId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32,
+            "readOnly": true,
+            "description": "Issuance mode ID selected at launch"
+          },
+          "hidden": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the official discovery page hides this market. Queries and trading remain available."
+          },
+          "openingUntil": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9007199254740991,
+            "readOnly": true,
+            "description": "The pool's five-block opening window starts in issuance block N and ends at N+5 (exclusive). From N+5 onward, operation 14 is unavailable even with a valid exemption proof for this pool."
+          },
+          "openingActive": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when `height` is less than `openingUntil`. This remains true in the fifth block (N+4), when the opening tax is already zero."
+          },
+          "openingTaxUntil": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 9007199254740991,
+            "readOnly": true,
+            "description": "Block N+4, when standard fees resume for all buyers. Operation 15 is unavailable from this block onward."
+          },
+          "openingTaxPpm": {
+            "type": "integer",
+            "enum": [
+              0,
+              249975,
+              499950,
+              749925,
+              999900
+            ],
+            "readOnly": true,
+            "description": "Current opening tax rate in parts per million for a buy without an active exemption. Apply it to the amount remaining after the standard platform fee and issuer tax. For each pool, the rates from issuance block N through N+4 are 999900, 749925, 499950, 249975 and 0, respectively. Buys with an active exemption and all sells have a zero opening tax rate."
+          },
+          "openingRoot": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "readOnly": true,
+            "description": "Merkle root committing to the pool's opening tax exemptions at issuance. An all-zero root means no vaults are exempt and the opening tax schedule still applies. The commitment does not disclose the list or its actual size at issuance."
+          }
+        },
+        "required": [
+          "id",
+          "pool",
+          "symbol",
+          "creatorTaxBps",
+          "graduated",
+          "fdv",
+          "priceOKB",
+          "priceUsd",
+          "fdvUsd",
+          "modeId",
+          "hidden",
+          "openingUntil",
+          "openingActive",
+          "openingTaxUntil",
+          "openingTaxPpm",
+          "openingRoot"
+        ],
+        "additionalProperties": false
+      },
+      "Markets": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "PP42"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "local",
+              "xlayer"
+            ],
+            "description": "The `local` network uses an isolated test environment. A chain ID of 196 alone cannot establish that a response describes mainnet."
+          },
+          "chainId": {
+            "const": 196
+          },
+          "factory": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "okbUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference price in USD per OKB. Prices supplied or fetched by the operator expire after 300 seconds."
+          },
+          "priceTime": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Unix timestamp in seconds. Null for sample data or when no valid price is available."
+          },
+          "priceSource": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "operator",
+              "coingecko",
+              "unavailable"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "next": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "Value to use for `end` on the next page. Zero indicates the last page."
+          },
+          "list": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "$ref": "#/components/schemas/MarketSummary"
+            }
+          }
+        },
+        "required": [
+          "protocol",
+          "network",
+          "chainId",
+          "factory",
+          "height",
+          "okbUsd",
+          "priceTime",
+          "priceSource",
+          "total",
+          "next",
+          "list"
+        ],
+        "additionalProperties": false
+      },
+      "Market": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "PP42"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "local",
+              "xlayer"
+            ],
+            "description": "The `local` network uses an isolated test environment. A chain ID of 196 alone cannot establish that a response describes mainnet."
+          },
+          "chainId": {
+            "const": 196
+          },
+          "factory": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "okbUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference price in USD per OKB. Prices supplied or fetched by the operator expire after 300 seconds."
+          },
+          "priceTime": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Unix timestamp in seconds. Null for sample data or when no valid price is available."
+          },
+          "priceSource": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "operator",
+              "coingecko",
+              "unavailable"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{1,7}$"
+          },
+          "creatorTaxBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "not": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          },
+          "graduated": {
+            "type": "boolean"
+          },
+          "fdv": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Fully diluted valuation in OKB"
+          },
+          "priceOKB": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Reference price per token in OKB"
+          },
+          "priceUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference price per token in USD"
+          },
+          "fdvUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fully diluted valuation in USD"
+          },
+          "cash": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "OKB reserves recorded by the main pool"
+          },
+          "inventory": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Token inventory used for main pool pricing. Excludes extra tokens sent directly to the pool address."
+          },
+          "totalLP": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Total liquidity shares"
+          },
+          "platformFeeBps": {
+            "const": 50
+          },
+          "creator": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Address",
+            "description": "Platform vault address that receives the standard platform fee and this market's opening tax."
+          },
+          "targetOKB": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Graduation target in OKB"
+          },
+          "protectionDuration": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31536000,
+            "default": 2592000,
+            "readOnly": true,
+            "description": "Post-graduation protection period in seconds. The signed issuance request can specify a duration from 0 to 365 days. Zero disables protection. Operations 2, 11 and 16 use a 30-day duration. The duration is fixed at issuance."
+          },
+          "protectionUntil": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "readOnly": true,
+            "description": "Protection expiry in Unix seconds, measured from the timestamp of the graduation block. Zero before graduation."
+          },
+          "protectionActive": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether protection is active at the queried block. During protection, `creatorTaxBps` governs nonzero transfers to or from designated external pools, including liquidity additions and removals. A zero rate blocks these transfers. A positive rate deducts the tax in tokens and sends it to the issuer's vault (`creator`). Each transfer incurs the tax only once, even between two designated pools. PP42 charges no platform fee on external transfers. Ordinary wallet-to-wallet transfers are untaxed. Protection does not affect PP42 main pool trades."
+          },
+          "modeId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32,
+            "readOnly": true,
+            "description": "Issuance mode ID selected at launch"
+          },
+          "hidden": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the official discovery page hides this market. Queries and trading remain available."
+          },
+          "openingUntil": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9007199254740991,
+            "readOnly": true,
+            "description": "The pool's five-block opening window starts in issuance block N and ends at N+5 (exclusive). From N+5 onward, operation 14 is unavailable even with a valid exemption proof for this pool."
+          },
+          "openingActive": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when `height` is less than `openingUntil`. This remains true in the fifth block (N+4), when the opening tax is already zero."
+          },
+          "openingTaxUntil": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 9007199254740991,
+            "readOnly": true,
+            "description": "Block N+4, when standard fees resume for all buyers. Operation 15 is unavailable from this block onward."
+          },
+          "openingTaxPpm": {
+            "type": "integer",
+            "enum": [
+              0,
+              249975,
+              499950,
+              749925,
+              999900
+            ],
+            "readOnly": true,
+            "description": "Current opening tax rate in parts per million for a buy without an active exemption. Apply it to the amount remaining after the standard platform fee and issuer tax. For each pool, the rates from issuance block N through N+4 are 999900, 749925, 499950, 249975 and 0, respectively. Buys with an active exemption and all sells have a zero opening tax rate."
+          },
+          "openingRoot": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "readOnly": true,
+            "description": "Merkle root committing to the pool's opening tax exemptions at issuance. An all-zero root means no vaults are exempt and the opening tax schedule still applies. The commitment does not disclose the list or its actual size at issuance."
+          }
+        },
+        "required": [
+          "protocol",
+          "network",
+          "chainId",
+          "factory",
+          "height",
+          "okbUsd",
+          "priceTime",
+          "priceSource",
+          "id",
+          "pool",
+          "symbol",
+          "creatorTaxBps",
+          "graduated",
+          "fdv",
+          "priceOKB",
+          "priceUsd",
+          "fdvUsd",
+          "cash",
+          "inventory",
+          "totalLP",
+          "platformFeeBps",
+          "creator",
+          "platform",
+          "targetOKB",
+          "protectionDuration",
+          "protectionUntil",
+          "protectionActive",
+          "modeId",
+          "hidden",
+          "openingUntil",
+          "openingActive",
+          "openingTaxUntil",
+          "openingTaxPpm",
+          "openingRoot"
+        ],
+        "additionalProperties": false
+      },
+      "Quote": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "PP42"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "local",
+              "xlayer"
+            ],
+            "description": "The `local` network uses an isolated test environment. A chain ID of 196 alone cannot establish that a response describes mainnet."
+          },
+          "chainId": {
+            "const": 196
+          },
+          "factory": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "okbUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference price in USD per OKB. Prices supplied or fetched by the operator expire after 300 seconds."
+          },
+          "priceTime": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Unix timestamp in seconds. Null for sample data or when no valid price is available."
+          },
+          "priceSource": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "operator",
+              "coingecko",
+              "unavailable"
+            ]
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "pool": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{1,7}$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "OKB amount for buys or token quantity for sells."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "flex",
+              "fixed"
+            ]
+          },
+          "op": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "fullBuy",
+              "fullSell",
+              "flexBuy",
+              "buy",
+              "sell",
+              null
+            ],
+            "description": "Operation name for a standard quote. Null when separate consent to the opening tax is required."
+          },
+          "bps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9999
+          },
+          "expected": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Expected number of tokens or amount of OKB received after fees."
+          },
+          "minimum": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minimum output for a standard quote. Null when consent to the opening tax is required."
+          },
+          "grossOKB": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Gross OKB amount before fees"
+          },
+          "platformFee": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Standard 0.5% platform fee in OKB, calculated separately from and excluding the opening tax."
+          },
+          "creatorFee": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Issuer tax in OKB"
+          },
+          "creatorTaxBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "not": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          },
+          "platformFeeBps": {
+            "const": 50
+          },
+          "openingUntil": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9007199254740991,
+            "readOnly": true,
+            "description": "The pool's five-block opening window starts in issuance block N and ends at N+5 (exclusive). From N+5 onward, operation 14 is unavailable even with a valid exemption proof for this pool."
+          },
+          "openingActive": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True when `height` is less than `openingUntil`. This remains true in the fifth block (N+4), when the opening tax is already zero."
+          },
+          "openingTaxUntil": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 9007199254740991,
+            "readOnly": true,
+            "description": "Block N+4, when standard fees resume for all buyers. Operation 15 is unavailable from this block onward."
+          },
+          "openingTaxPpm": {
+            "type": "integer",
+            "enum": [
+              0,
+              249975,
+              499950,
+              749925,
+              999900
+            ],
+            "readOnly": true,
+            "description": "Opening tax rate for this standard quote, in parts per million. Apply it to the amount remaining after the standard platform fee and issuer tax. For each pool, the base rates from issuance block N through N+4 are 999900, 749925, 499950, 249975 and 0, respectively."
+          },
+          "vault": {
+            "$ref": "#/components/schemas/Address",
+            "description": "Vault used for the quote. Returns the zero address when omitted."
+          },
+          "openingAllowed": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether this vault has activated its opening tax exemption in this pool through a successful buy with a proof. Always false without a commitment root. When a root exists, a false value does not establish whether the vault holds an unused proof."
+          },
+          "openingTax": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Additional opening tax paid to the platform vault in OKB. Multiply the remaining amount after standard fees by `openingTaxPpm`, divide by 1,000,000 and round down to whole wei."
+          },
+          "netOKB": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "`grossOKB` minus `platformFee`, `creatorFee` and `openingTax`. For buys, this is the OKB that enters the pool. For sells, it is the OKB the user receives."
+          },
+          "requiresOpeningConsent": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "True for a preview-only quote. Do not use a standard primary signature or single-use ticket. For an ordinary buy, wait until `openingTaxUntil` and request a new quote."
+          },
+          "openingRoot": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "readOnly": true,
+            "description": "Merkle root committing to the pool's opening tax exemptions at issuance. An all-zero root means no vaults are exempt and the opening tax schedule still applies. The commitment does not disclose the list or its actual size at issuance."
+          }
+        },
+        "required": [
+          "protocol",
+          "network",
+          "chainId",
+          "factory",
+          "height",
+          "okbUsd",
+          "priceTime",
+          "priceSource",
+          "id",
+          "pool",
+          "symbol",
+          "side",
+          "amount",
+          "mode",
+          "op",
+          "bps",
+          "expected",
+          "minimum",
+          "grossOKB",
+          "platformFee",
+          "creatorFee",
+          "creatorTaxBps",
+          "platformFeeBps",
+          "openingUntil",
+          "openingActive",
+          "openingTaxUntil",
+          "openingTaxPpm",
+          "vault",
+          "openingAllowed",
+          "openingTax",
+          "netOKB",
+          "requiresOpeningConsent",
+          "openingRoot"
+        ],
+        "additionalProperties": false
+      },
+      "Vault": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "const": "PP42"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "local",
+              "xlayer"
+            ],
+            "description": "The `local` network uses an isolated test environment. A chain ID of 196 alone cannot establish that a response describes mainnet."
+          },
+          "chainId": {
+            "const": 196
+          },
+          "factory": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "okbUsd": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Amount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reference price in USD per OKB. Prices supplied or fetched by the operator expire after 300 seconds."
+          },
+          "priceTime": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Unix timestamp in seconds. Null for sample data or when no valid price is available."
+          },
+          "priceSource": {
+            "type": "string",
+            "enum": [
+              "sample",
+              "operator",
+              "coingecko",
+              "unavailable"
+            ]
+          },
+          "vault": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "number": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "balanceOKB": {
+            "$ref": "#/components/schemas/Amount",
+            "description": "Vault balance in OKB"
+          },
+          "position": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "pool": {
+                    "$ref": "#/components/schemas/Address"
+                  },
+                  "symbol": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Z0-9]{1,7}$"
+                  },
+                  "balance": {
+                    "$ref": "#/components/schemas/Amount",
+                    "description": "Number of tokens held by the vault"
+                  },
+                  "lp": {
+                    "$ref": "#/components/schemas/Amount",
+                    "description": "Liquidity shares held by the vault"
+                  },
+                  "openingUntil": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 9007199254740991,
+                    "readOnly": true,
+                    "description": "The pool's five-block opening window starts in issuance block N and ends at N+5 (exclusive). From N+5 onward, operation 14 is unavailable even with a valid exemption proof for this pool."
+                  },
+                  "openingActive": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "True when `height` is less than `openingUntil`. This remains true in the fifth block (N+4), when the opening tax is already zero."
+                  },
+                  "openingAllowed": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether this vault has activated its opening tax exemption in this pool through a successful buy with a proof. Always false without a commitment root. When a root exists, a false value does not establish whether the vault holds an unused proof."
+                  },
+                  "openingTaxUntil": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 9007199254740991,
+                    "readOnly": true,
+                    "description": "Block N+4, when standard fees resume for all buyers. Operation 15 is unavailable from this block onward."
+                  },
+                  "openingTaxPpm": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      249975,
+                      499950,
+                      749925,
+                      999900
+                    ],
+                    "readOnly": true,
+                    "description": "Current opening tax rate for a standard buy by the vault holding this position, in parts per million. Apply it to the amount remaining after the standard platform fee and issuer tax. For each pool, the base rates from issuance block N through N+4 are 999900, 749925, 499950, 249975 and 0, respectively."
+                  },
+                  "openingRoot": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$",
+                    "readOnly": true,
+                    "description": "Merkle root committing to the pool's opening tax exemptions at issuance. An all-zero root means no vaults are exempt and the opening tax schedule still applies. The commitment does not disclose the list or its actual size at issuance."
+                  }
+                },
+                "required": [
+                  "id",
+                  "pool",
+                  "symbol",
+                  "balance",
+                  "lp",
+                  "openingUntil",
+                  "openingActive",
+                  "openingAllowed",
+                  "openingTaxUntil",
+                  "openingTaxPpm",
+                  "openingRoot"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "protocol",
+          "network",
+          "chainId",
+          "factory",
+          "height",
+          "okbUsd",
+          "priceTime",
+          "priceSource",
+          "vault",
+          "number",
+          "balanceOKB",
+          "position"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "desc": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Absolute HTTPS URL without login credentials."
+          },
+          "x": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "HTTPS URL on x.com or twitter.com, optionally prefixed with www."
+          },
+          "telegram": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "HTTPS URL on t.me or telegram.me only."
+          },
+          "image": {
+            "type": "string",
+            "pattern": "^(?:data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2})?$",
+            "description": "JPEG data URI. The decoded image must be at most 128 KiB and no more than 512 pixels in either dimension."
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "At least one field must be nonempty. URLs must use HTTPS and contain no login credentials."
+      },
+      "Profile": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "desc": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Absolute HTTPS URL without login credentials."
+          },
+          "x": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "HTTPS URL on x.com or twitter.com, optionally prefixed with www."
+          },
+          "telegram": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "HTTPS URL on t.me or telegram.me only."
+          },
+          "image": {
+            "type": "string",
+            "pattern": "^(?:data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2})?$",
+            "description": "JPEG data URI. The decoded image must be at most 128 KiB and no more than 512 pixels in either dimension."
+          }
+        },
+        "required": [
+          "name",
+          "desc",
+          "website",
+          "x",
+          "telegram",
+          "image"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileRequest": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileInput"
+          },
+          "publicKey": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{3904}$"
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{6618}$"
+          }
+        },
+        "required": [
+          "profile",
+          "publicKey",
+          "signature"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileRecord": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "$ref": "#/components/schemas/Address"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$",
+            "description": "Fingerprint of the issuer's public key"
+          },
+          "publicKey": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{3904}$"
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{6618}$"
+          }
+        },
+        "required": [
+          "pool",
+          "profile",
+          "owner",
+          "publicKey",
+          "signature"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "not_found",
+              "unknown_market",
+              "unknown_vault",
+              "quote_unavailable",
+              "rate_limited",
+              "unavailable",
+              "timeout",
+              "method_not_allowed"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "description": "Human-readable error message in Chinese."
+          }
+        },
+        "required": [
+          "code",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ProfileError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable error message in Chinese."
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

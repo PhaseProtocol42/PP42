@@ -1,0 +1,20 @@
+{
+  "name": "pp42-contracts",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Reproduce and verify the PP42 v0.0.1 contracts on X Layer",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "verify": "node verify.mjs",
+    "test": "node verify.mjs",
+    "verify:chain": "node verify.mjs --chain"
+  },
+  "dependencies": {
+    "ethers": "6.16.0",
+    "solc": "0.8.30"
+  }
+}
